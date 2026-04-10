@@ -6,7 +6,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -19,18 +18,10 @@ import SubjectPicker from "@/components/SubjectPicker";
 import { useAISettings } from "@/context/AISettingsContext";
 import { useNotes } from "@/context/NotesContext";
 import { useColors } from "@/hooks/useColors";
-import {
-  getReviewStatus,
-  getStageName,
-  getStageInterval,
-  getProgressPercent,
-  getTotalStages,
-  formatReviewDate,
-} from "@/services/reviewService";
 
 export default function NoteDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { notes, updateNote, deleteNote, completeReview } = useNotes();
+  const { notes, updateNote, deleteNote } = useNotes();
   const { analyzeNotes, isAnalyzing } = useAISettings();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -62,12 +53,6 @@ export default function NoteDetailScreen() {
     );
   }
 
-  const reviewStatus = getReviewStatus(note.reviewCount, note.nextReviewAt);
-  const isDue = reviewStatus.type === "due";
-  const isCompleted = reviewStatus.type === "completed";
-  const progress = getProgressPercent(note.reviewCount);
-  const totalStages = getTotalStages();
-
   function handleSave() {
     if (!id) return;
     if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -89,11 +74,6 @@ export default function NoteDetailScreen() {
         },
       },
     ]);
-  }
-
-  function handleCompleteReview() {
-    if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    completeReview(id!);
   }
 
   async function handleAIAnalyze() {
@@ -148,103 +128,19 @@ export default function NoteDetailScreen() {
         <SubjectPicker selectedId={subjectId} onSelect={setSubjectId} />
       </View>
 
-      <ScrollView style={{ flex: 1 }} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled">
-        <View style={[styles.reviewSection, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius, marginHorizontal: 16, marginTop: 12 }]}>
-          <View style={styles.reviewHeader}>
-            <Feather name="clock" size={16} color={colors.primary} />
-            <Text style={[styles.reviewTitle, { color: colors.foreground }]}>复习进度</Text>
-            <View style={[
-              styles.reviewBadge,
-              {
-                backgroundColor: isDue
-                  ? colors.accent + "20"
-                  : isCompleted
-                    ? colors.primary + "20"
-                    : colors.muted,
-                borderRadius: 100,
-              }
-            ]}>
-              <Text style={[
-                styles.reviewBadgeText,
-                {
-                  color: isDue
-                    ? colors.accent
-                    : isCompleted
-                      ? colors.primary
-                      : colors.mutedForeground,
-                }
-              ]}>
-                {reviewStatus.label}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.progressRow}>
-            <Text style={[styles.stageText, { color: colors.mutedForeground }]}>
-              {getStageName(note.reviewCount)}
-            </Text>
-            {!isCompleted && (
-              <Text style={[styles.intervalText, { color: colors.mutedForeground }]}>
-                {getStageInterval(note.reviewCount)}
-              </Text>
-            )}
-          </View>
-
-          <View style={[styles.progressBar, { backgroundColor: colors.muted }]}>
-            <View style={[
-              styles.progressFill,
-              { backgroundColor: colors.primary, width: `${progress * 100}%` }
-            ]} />
-          </View>
-          <Text style={[styles.progressLabel, { color: colors.mutedForeground }]}>
-            已完成 {note.reviewCount}/{totalStages} 次复习
-          </Text>
-
-          {note.nextReviewAt && !isCompleted && (
-            <Text style={[styles.nextReviewText, { color: colors.mutedForeground }]}>
-              下次复习：{formatReviewDate(note.nextReviewAt)}
-            </Text>
-          )}
-
-          {isDue && (
-            <TouchableOpacity
-              onPress={handleCompleteReview}
-              style={[styles.completeBtn, { backgroundColor: colors.primary, borderRadius: colors.radius / 2 }]}
-            >
-              <Feather name="check-circle" size={16} color={colors.primaryForeground} />
-              <Text style={[styles.completeBtnText, { color: colors.primaryForeground }]}>完成复习</Text>
-            </TouchableOpacity>
-          )}
-
-          {note.reviewHistory.length > 0 && (
-            <View style={[styles.historySection, { borderTopColor: colors.border }]}>
-              <Text style={[styles.historyTitle, { color: colors.foreground }]}>复习历史</Text>
-              {note.reviewHistory.map((record, index) => (
-                <View key={index} style={styles.historyItem}>
-                  <View style={[styles.historyDot, { backgroundColor: colors.primary }]} />
-                  <Text style={[styles.historyText, { color: colors.mutedForeground }]}>
-                    第 {record.stage + 1} 次 · {formatReviewDate(record.reviewedAt)}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
-
-        <CornellNoteEditor
-          title={title}
-          cues={cues}
-          notes={noteText}
-          summary={summary}
-          onChangeTitle={setTitle}
-          onChangeCues={setCues}
-          onChangeNotes={setNoteText}
-          onChangeSummary={setSummary}
-          onAIAnalyze={handleAIAnalyze}
-          isAnalyzing={isAnalyzing}
-          scrollable={false}
-        />
-      </ScrollView>
+      <CornellNoteEditor
+        title={title}
+        cues={cues}
+        notes={noteText}
+        summary={summary}
+        onChangeTitle={setTitle}
+        onChangeCues={setCues}
+        onChangeNotes={setNoteText}
+        onChangeSummary={setSummary}
+        onAIAnalyze={handleAIAnalyze}
+        isAnalyzing={isAnalyzing}
+        scrollable={true}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -288,98 +184,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: 1,
-  },
-  reviewSection: {
-    padding: 16,
-    borderWidth: 1,
-    gap: 10,
-  },
-  reviewHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  reviewTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    fontFamily: "Inter_700Bold",
-    flex: 1,
-  },
-  reviewBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  reviewBadgeText: {
-    fontSize: 11,
-    fontWeight: "700",
-    fontFamily: "Inter_700Bold",
-  },
-  progressRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  stageText: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-  },
-  intervalText: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-  },
-  progressBar: {
-    height: 8,
-    borderRadius: 4,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: 4,
-  },
-  progressLabel: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-  },
-  nextReviewText: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-  },
-  completeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 12,
-    marginTop: 4,
-  },
-  completeBtnText: {
-    fontSize: 15,
-    fontWeight: "700",
-    fontFamily: "Inter_700Bold",
-  },
-  historySection: {
-    borderTopWidth: 1,
-    paddingTop: 10,
-    gap: 6,
-  },
-  historyTitle: {
-    fontSize: 13,
-    fontWeight: "600",
-    fontFamily: "Inter_600SemiBold",
-    marginBottom: 2,
-  },
-  historyItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  historyDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  historyText: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
   },
 });

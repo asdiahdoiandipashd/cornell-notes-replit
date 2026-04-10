@@ -80,7 +80,7 @@ export default function ReviewScreen() {
 
   function handleReview(noteId: string) {
     if (Platform.OS !== "web") Haptics.selectionAsync();
-    router.push({ pathname: "/note/[id]", params: { id: noteId } });
+    router.push({ pathname: "/review/[id]", params: { id: noteId } });
   }
 
   function handleCompleteReview(noteId: string) {

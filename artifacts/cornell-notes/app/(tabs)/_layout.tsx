@@ -20,6 +20,10 @@ function NativeTabLayout() {
         <Icon sf={{ default: "clock.arrow.circlepath", selected: "clock.arrow.circlepath" }} />
         <Label>复习</Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="pomodoro">
+        <Icon sf={{ default: "timer", selected: "timer" }} />
+        <Label>番茄钟</Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="subjects">
         <Icon sf={{ default: "folder", selected: "folder.fill" }} />
         <Label>科目</Label>
@@ -91,6 +95,18 @@ function ClassicTabLayout() {
               <SymbolView name="clock.arrow.circlepath" tintColor={color} size={24} />
             ) : (
               <Feather name="clock" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="pomodoro"
+        options={{
+          title: "番茄钟",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="timer" tintColor={color} size={24} />
+            ) : (
+              <Feather name="circle" size={22} color={color} />
             ),
         }}
       />
